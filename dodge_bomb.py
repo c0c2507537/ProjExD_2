@@ -1,6 +1,7 @@
 import os
 import random
 import sys
+import time
 import pygame as pg
 
 
@@ -25,7 +26,27 @@ def check_bound(rct:pg.rect) -> tuple[bool,bool]:
     if rct.top < 0 or HEIGHT < rct.bottom:
         tate = False
     return yoko, tate
- 
+
+def gameover(screen: pg.surface) -> None:
+    bk_img = pg.display.set_mode((WIDTH, HEIGHT))
+    pg.draw.rect(bk_img, (0, 0, 0), [0, 0, WIDTH, HEIGHT])
+
+    bk_img.set_colorkey((0, 0, 0))
+
+    fonto = pg.font.Font(None,80)  # フォントサイズ80の白い文字を指定
+    txt = fonto.render("Game Over", True, (255, 255, 255))
+    bk_img.blit(bk_img, [0, 0])
+    bk_img.blit(txt, [WIDTH/2-200, HEIGHT/2-50])
+    screen.blit(bk_img, [0, 0])
+    kouka1 = pg.image.load("fig/8.png")
+    kouka2 = pg.image.load("fig/8.png")
+    screen.blit(kouka1, [WIDTH/2-325, HEIGHT/2-50])
+    screen.blit(kouka2, [WIDTH/2+225, HEIGHT/2-50])
+    pg.display.update()
+    time.sleep(5)
+    
+
+
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -34,9 +55,9 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
-    bb_img = pg.Surface((20, 20))
+    bb_img = pg.Surface((20, 20))  # 空のサーフェースを作る
     pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)  # 赤い円を描写
-    bb_img.set_colorkey((0, 0, 0))
+    bb_img.set_colorkey((0, 0, 0)) 
     bb_rct = bb_img.get_rect()
     bb_rct.centerx = random.randint(0,WIDTH)
     bb_rct.centery = random.randint(0,HEIGHT)
@@ -48,7 +69,9 @@ def main():
             if event.type == pg.QUIT: 
                 return
 
-        if kk_rct.colliderect(bb_rct):
+        if kk_rct.colliderect(bb_rct):  # 爆弾と衝突したら
+            print("ゲームオーバー")
+            gameover(screen)
             return
         screen.blit(bg_img, [0, 0]) 
 
