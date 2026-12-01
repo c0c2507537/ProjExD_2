@@ -33,7 +33,7 @@ def gameover(screen: pg.surface) -> None:
 
     bk_img.set_colorkey((0, 0, 0))
 
-    fonto = pg.font.Font(None,80)  # フォントサイズ80の白い文字を指定
+    fonto = pg.font.Font(None,100)  # フォントサイズ100の白い文字を指定
     txt = fonto.render("Game Over", True, (255, 255, 255))
     bk_img.blit(bk_img, [0, 0])
     bk_img.blit(txt, [WIDTH/2-200, HEIGHT/2-50])
@@ -44,9 +44,20 @@ def gameover(screen: pg.surface) -> None:
     screen.blit(kouka2, [WIDTH/2+225, HEIGHT/2-50])
     pg.display.update()
     time.sleep(5)
-    
 
-
+def change_img(kk_img: pg.Surface) -> dict[tuple[int, int], pg.Surface]:
+    kk_dict = {
+        (0, 0): pg.transform.rotozoom(kk_img, 0, 1.0),  # キー押下がないとき
+        (+5, 0): pg.transform.rotozoom(kk_img, 0, 1.0),  # 右
+        (+5, -5): pg.transform.rotozoom(kk_img, 30, 1.0),  # 右上
+        (0, -5): pg.transform.rotozoom(kk_img, 60, 1.0),  # 上
+        (-5, -5): pg.transform.rotozoom(kk_img, 30, 1.0),  # 左上
+        (-5, 0): pg.transform.rotozoom(kk_img, 60, 1.0),  # 左
+        (-5, +5): pg.transform.rotozoom(kk_img, 0, 1.0),  # 左下
+        (0, +5): pg.transform.rotozoom(kk_img, 90, 1.0),  # 下
+        (+5, +5): pg.transform.rotozoom(kk_img, 60, 1.0),  # 右下
+    }
+    return kk_dict
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -64,6 +75,8 @@ def main():
     vx,vy = +5,+5  # 爆弾の速度設定
     clock = pg.time.Clock()
     tmr = 0
+
+    change_img(kk_img)
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT: 
@@ -91,8 +104,8 @@ def main():
                 sum_mv[0] += delta[0]
                 sum_mv[1] += delta[1]
         kk_rct.move_ip(sum_mv)
-        if check_bound(kk_rct) != (True,True):  
-             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
+        if check_bound(kk_rct) != (True,True):  # 画面外にでるなら
+             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 後進前の位置に戻す
 
         screen.blit(kk_img, kk_rct)
         bb_rct.move_ip(vx,vy)
@@ -104,7 +117,7 @@ def main():
         screen.blit(bb_img, bb_rct)
         pg.display.update()
         tmr += 1
-        clock.tick(50)
+        clock.tick(70)
 
 if __name__ == "__main__":
     pg.init()
