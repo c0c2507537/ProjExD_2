@@ -30,9 +30,7 @@ def check_bound(rct:pg.rect) -> tuple[bool,bool]:
 def gameover(screen: pg.surface) -> None:
     bk_img = pg.display.set_mode((WIDTH, HEIGHT))
     pg.draw.rect(bk_img, (0, 0, 0), [0, 0, WIDTH, HEIGHT])
-
     bk_img.set_colorkey((0, 0, 0))
-
     fonto = pg.font.Font(None,100)  # フォントサイズ100の白い文字を指定
     txt = fonto.render("Game Over", True, (255, 255, 255))
     bk_img.blit(bk_img, [0, 0])
