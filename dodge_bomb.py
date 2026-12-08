@@ -1,4 +1,5 @@
 import os
+import math
 import random
 import sys
 import time
@@ -89,6 +90,24 @@ def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
     bb_accs = [a for a in range(1, 11)]
     return bb_imgs, bb_accs
 
+def get_bomb_vct(
+    org: tuple[int, int],
+    dst: tuple[int, int],
+    current_xy: tuple[float, float]
+) -> tuple[float, float]:
+    """
+    爆弾からこうかとんへ向かう移動ベクトルを計算する関数
+    引数：爆弾の座標、こうかとんの座標、現在の移動方向
+    戻り値：追尾方向または現在の移動方向を表すベクトル
+    """
+    dx = dst[0] - org[0]
+    dy = dst[1] - org[1]
+    distance = math.hypot(dx, dy)
+    if distance < 300:
+        return current_xy
+    scale = math.sqrt(50) / distance
+    return dx * scale, dy * scale
+
 def main():
     """
     逃げろ！こうかとんのゲームを実行する関数
@@ -156,6 +175,8 @@ def main():
 
         screen.blit(kk_img, kk_rct)
         bb_acc = bb_accs[level]
+        # こうかとんとの距離に応じて爆弾の移動方向を更新する
+        vx, vy = get_bomb_vct(bb_rct.center, kk_rct.center, (vx, vy))
         bb_rct.move_ip(vx * bb_acc, vy * bb_acc)
         yoko, tate = check_bound(bb_rct)
         if not yoko:
