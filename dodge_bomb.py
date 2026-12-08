@@ -60,18 +60,19 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     引数：なし
     戻り値：移動量タプルをキー、回転後のSurfaceを値とする辞書
     """
-    # 元画像は左向きなので、各移動方向に合わせて回転する
-    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    # 元画像は左向きなので、反転した画像と使い分けて移動方向に合わせる
+    img0 = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    img = pg.transform.flip(img0, True, False)
     kk_dict = {
-        (0, 0): pg.transform.rotozoom(kk_img, 0, 1.0),  # 停止中
-        (+5, 0): pg.transform.rotozoom(kk_img, 180, 1.0),  # 右
-        (+5, -5): pg.transform.rotozoom(kk_img, 225, 1.0),  # 右上
-        (0, -5): pg.transform.rotozoom(kk_img, 270, 1.0),  # 上
-        (-5, -5): pg.transform.rotozoom(kk_img, 315, 1.0),  # 左上
-        (-5, 0): pg.transform.rotozoom(kk_img, 0, 1.0),  # 左
-        (-5, +5): pg.transform.rotozoom(kk_img, 45, 1.0),  # 左下
-        (0, +5): pg.transform.rotozoom(kk_img, 90, 1.0),  # 下
-        (+5, +5): pg.transform.rotozoom(kk_img, 135, 1.0),  # 右下
+        (0, 0): img,  # 停止中
+        (+5, 0): img,  # 右
+        (+5, -5): pg.transform.rotozoom(img, 45, 0.9),  # 右上
+        (0, -5): pg.transform.rotozoom(img, 90, 0.9),  # 上
+        (-5, -5): pg.transform.rotozoom(img0, -45, 0.9),  # 左上
+        (-5, 0): img0,  # 左
+        (-5, +5): pg.transform.rotozoom(img0, 45, 0.9),  # 左下
+        (0, +5): pg.transform.rotozoom(img, -90, 0.9),  # 下
+        (+5, +5): pg.transform.rotozoom(img, -45, 0.9),  # 右下
     }
     return kk_dict
 
