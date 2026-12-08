@@ -28,32 +28,46 @@ def check_bound(rct:pg.rect) -> tuple[bool,bool]:
     return yoko, tate
 
 def gameover(screen: pg.surface) -> None:
-    bk_img = pg.display.set_mode((WIDTH, HEIGHT))
-    pg.draw.rect(bk_img, (0, 0, 0), [0, 0, WIDTH, HEIGHT])
-    bk_img.set_colorkey((0, 0, 0))
-    fonto = pg.font.Font(None,100)  # フォントサイズ100の白い文字を指定
+    """
+    ゲームオーバー画面を表示する関数
+    引数：画面Surface
+    戻り値：なし
+    """
+    # 黒い背景用のSurfaceを作り、完全に不透明にする
+    bk_img = pg.Surface((WIDTH, HEIGHT))
+    bk_img.fill((0, 0, 0))
+    bk_img.set_alpha(255)
+    # 白い「Game Over」の左右に泣いているこうかとんを配置する
+    fonto = pg.font.Font(None, 100)
     txt = fonto.render("Game Over", True, (255, 255, 255))
-    bk_img.blit(bk_img, [0, 0])
-    bk_img.blit(txt, [WIDTH/2-200, HEIGHT/2-50])
-    screen.blit(bk_img, [0, 0])
-    kouka1 = pg.image.load("fig/8.png")
-    kouka2 = pg.image.load("fig/8.png")
-    screen.blit(kouka1, [WIDTH/2-325, HEIGHT/2-50])
-    screen.blit(kouka2, [WIDTH/2+225, HEIGHT/2-50])
+    txt_rct = txt.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+    bk_img.blit(txt, txt_rct)
+    kk_img = pg.transform.rotozoom(pg.image.load("fig/8.png"), 0, 1.2)
+    left_kk_rct = kk_img.get_rect(midright=(txt_rct.left - 20, txt_rct.centery))
+    right_kk_rct = kk_img.get_rect(midleft=(txt_rct.right + 20, txt_rct.centery))
+    bk_img.blit(kk_img, left_kk_rct)
+    bk_img.blit(kk_img, right_kk_rct)
+    # 完成した画面を表示して5秒待つ
+    screen.blit(bk_img, (0, 0))
     pg.display.update()
     time.sleep(5)
 
-def change_img(kk_img: pg.Surface) -> dict[tuple[int, int], pg.Surface]:
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """
+    移動量タプルをキー、回転後のこうかとんSurfaceを値とする辞書を返す
+    """
+    # 元画像は左向きなので、各移動方向に合わせて回転する
+    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_dict = {
-        (0, 0): pg.transform.rotozoom(kk_img, 0, 1.0),  # キー押下がないとき
-        (+5, 0): pg.transform.rotozoom(kk_img, 0, 1.0),  # 右
-        (+5, -5): pg.transform.rotozoom(kk_img, 30, 1.0),  # 右上
-        (0, -5): pg.transform.rotozoom(kk_img, 60, 1.0),  # 上
-        (-5, -5): pg.transform.rotozoom(kk_img, 30, 1.0),  # 左上
-        (-5, 0): pg.transform.rotozoom(kk_img, 60, 1.0),  # 左
-        (-5, +5): pg.transform.rotozoom(kk_img, 0, 1.0),  # 左下
+        (0, 0): pg.transform.rotozoom(kk_img, 0, 1.0),  # 停止中
+        (+5, 0): pg.transform.rotozoom(kk_img, 180, 1.0),  # 右
+        (+5, -5): pg.transform.rotozoom(kk_img, 225, 1.0),  # 右上
+        (0, -5): pg.transform.rotozoom(kk_img, 270, 1.0),  # 上
+        (-5, -5): pg.transform.rotozoom(kk_img, 315, 1.0),  # 左上
+        (-5, 0): pg.transform.rotozoom(kk_img, 0, 1.0),  # 左
+        (-5, +5): pg.transform.rotozoom(kk_img, 45, 1.0),  # 左下
         (0, +5): pg.transform.rotozoom(kk_img, 90, 1.0),  # 下
-        (+5, +5): pg.transform.rotozoom(kk_img, 60, 1.0),  # 右下
+        (+5, +5): pg.transform.rotozoom(kk_img, 135, 1.0),  # 右下
     }
     return kk_dict
 
@@ -61,7 +75,9 @@ def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.png")    
-    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    # ゲームループの前に方向別画像辞書を作成する
+    kk_imgs = get_kk_imgs()
+    kk_img = kk_imgs[(0, 0)]
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
     bb_img = pg.Surface((20, 20))  # 空のサーフェースを作る
@@ -74,7 +90,6 @@ def main():
     clock = pg.time.Clock()
     tmr = 0
 
-    change_img(kk_img)
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT: 
@@ -97,13 +112,18 @@ def main():
         #     sum_mv[0] -= 5
         # if key_lst[pg.K_RIGHT]:
         #     sum_mv[0] += 5
+        # 押されたキーの移動量を合計する
         for key, delta in DELTA.items():#練習１
             if key_lst[key]:
                 sum_mv[0] += delta[0]
                 sum_mv[1] += delta[1]
+        # 合計移動量をタプルにして、対応する向きの画像を選ぶ
+        kk_img = kk_imgs[tuple(sum_mv)]
+        kk_rct = kk_img.get_rect(center=kk_rct.center)
         kk_rct.move_ip(sum_mv)
         if check_bound(kk_rct) != (True,True):  # 画面外にでるなら
-             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 後進前の位置に戻す
+            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
+            kk_rct.clamp_ip(screen.get_rect())
 
         screen.blit(kk_img, kk_rct)
         bb_rct.move_ip(vx,vy)
