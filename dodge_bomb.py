@@ -16,6 +16,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 def check_bound(rct:pg.rect) -> tuple[bool,bool]:
     """
+    Rectが画面内にあるかを横方向・縦方向で判定する関数
     引数：こうかとんRect or 爆弾Rect 
     戻り値：タプル（横方向判定結果、縦方向判定結果）
     画面内ならTrue, 画面外ならFalse
@@ -54,7 +55,9 @@ def gameover(screen: pg.surface) -> None:
 
 def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     """
-    移動量タプルをキー、回転後のこうかとんSurfaceを値とする辞書を返す
+    移動量に応じたこうかとん画像の辞書を作成する関数
+    引数：なし
+    戻り値：移動量タプルをキー、回転後のSurfaceを値とする辞書
     """
     # 元画像は左向きなので、各移動方向に合わせて回転する
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
@@ -71,7 +74,27 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     }
     return kk_dict
 
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
+    """
+    大きさの異なる爆弾画像と加速度のリストを作成する関数
+    引数：なし
+    戻り値：爆弾画像のリストと加速度のリストのタプル
+    """
+    bb_imgs = []
+    for r in range(1, 11):
+        bb_img = pg.Surface((20 * r, 20 * r))
+        pg.draw.circle(bb_img, (255, 0, 0), (10 * r, 10 * r), 10 * r)
+        bb_img.set_colorkey((0, 0, 0))
+        bb_imgs.append(bb_img)
+    bb_accs = [a for a in range(1, 11)]
+    return bb_imgs, bb_accs
+
 def main():
+    """
+    逃げろ！こうかとんのゲームを実行する関数
+    引数：なし
+    戻り値：なし
+    """
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.png")    
@@ -80,12 +103,12 @@ def main():
     kk_img = kk_imgs[(0, 0)]
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
-    bb_img = pg.Surface((20, 20))  # 空のサーフェースを作る
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)  # 赤い円を描写
-    bb_img.set_colorkey((0, 0, 0)) 
+    # 爆弾の大きさと加速度の段階をあらかじめ用意する
+    bb_imgs, bb_accs = init_bb_imgs()
+    bb_img = bb_imgs[0]
     bb_rct = bb_img.get_rect()
-    bb_rct.centerx = random.randint(0,WIDTH)
-    bb_rct.centery = random.randint(0,HEIGHT)
+    bb_rct.centerx = random.randint(bb_rct.width // 2, WIDTH - bb_rct.width // 2)
+    bb_rct.centery = random.randint(bb_rct.height // 2, HEIGHT - bb_rct.height // 2)
     vx,vy = +5,+5  # 爆弾の速度設定
     clock = pg.time.Clock()
     tmr = 0
@@ -94,6 +117,12 @@ def main():
         for event in pg.event.get():
             if event.type == pg.QUIT: 
                 return
+
+        # 500フレームごとに爆弾を大きくし、移動速度も上げる
+        level = min(tmr // 500, len(bb_imgs) - 1)
+        bb_img = bb_imgs[level]
+        bb_rct = bb_img.get_rect(center=bb_rct.center)
+        bb_rct.clamp_ip(screen.get_rect())
 
         if kk_rct.colliderect(bb_rct):  # 爆弾と衝突したら
             print("ゲームオーバー")
@@ -126,12 +155,14 @@ def main():
             kk_rct.clamp_ip(screen.get_rect())
 
         screen.blit(kk_img, kk_rct)
-        bb_rct.move_ip(vx,vy)
+        bb_acc = bb_accs[level]
+        bb_rct.move_ip(vx * bb_acc, vy * bb_acc)
         yoko, tate = check_bound(bb_rct)
         if not yoko:
-            vx *= -1 
+            vx *= -1
         if not tate:
             vy *= -1
+        bb_rct.clamp_ip(screen.get_rect())
         screen.blit(bb_img, bb_rct)
         pg.display.update()
         tmr += 1
